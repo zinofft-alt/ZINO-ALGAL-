@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASCONA — Suivi Contrôle Profils</title>
+<style>
+:root{
+  --bg:#0f1117;--surface:#181c27;--card:#1e2233;--border:#2a3048;--bl:#3a4060;
+  --text:#e8eaf0;--muted:#7a80a0;--acc:#4f8ef7;--acc-dim:#1a2d5a;
+  --green:#22c55e;--gdim:#0a2a18;--red:#ef4444;--rdim:#2a0c0c;
+  --org:#f59e0b;--odim:#2a1a04;
+  --p1:#a78bfa;--p2:#38bdf8;--p3:#fb923c;--p4:#34d399;
+  --r:10px;--mono:'JetBrains Mono','Fira Code',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.6;min-height:100vh}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:54px;position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{width:30px;height:30px;background:var(--acc);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff}
+.logo-text{font-size:14px;font-weight:600}.logo-sub{font-size:11px;color:var(--muted);margin-top:-2px}
+.hdate{font-size:12px;color:var(--muted);font-family:var(--mono)}
+main{max-width:1080px;margin:0 auto;padding:24px 16px 60px}
+
+/* كل الأقسام مخفية بـ JS عند التحميل - لا نعتمد على CSS display:none */
+.sec{display:none}
+
+.drop{width:100%;max-width:520px;border:2px dashed var(--bl);border-radius:14px;padding:52px 28px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s;background:var(--surface)}
+.drop:hover,.drop.over{border-color:var(--acc);background:var(--acc-dim)}
+.drop-icon{font-size:42px;display:block;margin-bottom:14px}
+.drop-title{font-size:17px;font-weight:600;margin-bottom:6px}
+.drop-sub{color:var(--muted);font-size:12px;margin-bottom:20px;line-height:1.8}
+#fi{display:none}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:9px 20px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:opacity .15s,transform .1s}
+.btn:hover{opacity:.85}.btn:active{transform:scale(.97)}
+.btn-p{background:var(--acc);color:#fff}
+.btn-o{background:transparent;border:1px solid var(--bl);color:var(--text)}
+.btn-s{padding:5px 13px;font-size:12px}
+
+#sec-upload{flex-direction:column;align-items:center;justify-content:center;min-height:340px}
+
+.pbw{background:var(--border);border-radius:99px;height:5px;max-width:380px;margin:14px auto 8px;overflow:hidden}
+.pb{height:100%;background:var(--acc);border-radius:99px;transition:width .25s;width:0%}
+#ptxt{color:var(--muted);font-size:12px;font-family:var(--mono);margin-bottom:10px}
+#plbl{font-size:14px;margin-bottom:4px}
+.logbox{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 14px;max-width:520px;margin:16px auto 0;font-size:11px;font-family:var(--mono);color:var(--muted);max-height:180px;overflow-y:auto;text-align:left;white-space:pre-wrap}
+
+.rtop{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+.rtitle{font-size:19px;font-weight:700}.rdate{font-size:12px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+.tacts{display:flex;gap:8px}
+.kpig{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:11px;margin-bottom:22px}
+.kpic{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:15px 17px}
+.kpil{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px}
+.kpiv{font-size:25px;font-weight:700;font-family:var(--mono);line-height:1}
+.kpiv.g{color:var(--green)}.kpiv.r{color:var(--red)}.kpiv.b{color:var(--acc)}
+.stitle{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.stitle::after{content:'';flex:1;height:1px;background:var(--border)}
+.pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:10px;margin-bottom:22px}
+.pc{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px;border-left:3px solid var(--bl)}
+.pc[data-p="1"]{border-left-color:var(--p1)}.pc[data-p="2"]{border-left-color:var(--p2)}
+.pc[data-p="3"]{border-left-color:var(--p3)}.pc[data-p="4"]{border-left-color:var(--p4)}
+.pcn{font-size:11px;font-weight:700;margin-bottom:8px}
+.pc[data-p="1"] .pcn{color:var(--p1)}.pc[data-p="2"] .pcn{color:var(--p2)}
+.pc[data-p="3"] .pcn{color:var(--p3)}.pc[data-p="4"] .pcn{color:var(--p4)}
+.pcs{display:flex;gap:14px;font-size:12px;flex-wrap:wrap}
+.pcs label{color:var(--muted);font-size:10px;display:block;margin-bottom:1px}
+.pcs .v{font-weight:700;font-family:var(--mono)}
+.tbar{height:3px;background:var(--border);border-radius:99px;margin-top:9px;overflow:hidden}
+.tfill{height:100%;border-radius:99px;transition:width .4s}
+.fb{display:flex;gap:6px;margin-bottom:9px;flex-wrap:wrap;align-items:center}
+.fl{font-size:11px;color:var(--muted)}
+.fbtn{padding:3px 11px;border-radius:99px;border:1px solid var(--bl);background:transparent;color:var(--muted);font-size:11px;cursor:pointer;transition:all .15s}
+.fbtn.act,.fbtn:hover{background:var(--acc);border-color:var(--acc);color:#fff}
+.tw{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:22px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead tr{background:var(--surface);border-bottom:1px solid var(--border)}
+th{padding:10px 14px;text-align:left;font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr{cursor:pointer;transition:background .12s}
+tbody tr:hover{background:rgba(79,142,247,.06)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:99px;font-size:10px;font-weight:700}
+.bg{background:var(--gdim);color:var(--green)}.br{background:var(--rdim);color:var(--red)}
+.pp{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;font-family:var(--mono)}
+.pp1{background:rgba(167,139,250,.15);color:var(--p1)}.pp2{background:rgba(56,189,248,.15);color:var(--p2)}
+.pp3{background:rgba(251,146,60,.15);color:var(--p3)}.pp4{background:rgba(52,211,153,.15);color:var(--p4)}
+.dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:3px}
+.dg{background:var(--green)}.dr{background:var(--red)}
+.mn{font-family:var(--mono);font-size:12px}
+
+#sec-err{background:var(--odim);border:1px solid var(--org);border-radius:var(--r);padding:13px 17px;margin-bottom:16px}
+.etitle{color:var(--org);font-weight:600;font-size:12px;margin-bottom:6px}
+.ei{font-size:11px;color:var(--muted);font-family:var(--mono);padding:1px 0}
+
+#mov{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:200;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--surface);border:1px solid var(--bl);border-radius:13px;width:100%;max-width:650px;max-height:88vh;overflow-y:auto}
+.mh{padding:17px 21px 13px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;position:sticky;top:0;background:var(--surface)}
+.mt{font-size:16px;font-weight:700}.ms{font-size:11px;color:var(--muted);margin-top:2px}
+.mx{background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;line-height:1;padding:0 3px}
+.mx:hover{color:var(--text)}.mb{padding:17px 21px}
+.sr{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:7px;background:var(--card);border:1px solid var(--border);margin-bottom:7px}
+.sn{min-width:26px;height:26px;border-radius:5px;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:var(--mono);flex-shrink:0}
+.sf{flex:1}.sfn{font-size:11px;font-family:var(--mono);color:var(--muted);word-break:break-all}
+.sc{font-size:10px;color:var(--muted);margin-top:2px}
+.mc{margin-top:13px;padding:14px;border-radius:8px;display:flex;align-items:center;gap:12px}
+.mc.conf{background:var(--gdim);border:1px solid rgba(34,197,94,.2)}
+.mc.nonc{background:var(--rdim);border:1px solid rgba(239,68,68,.2)}
+.mc .ico{font-size:22px;flex-shrink:0}.mc .tt{font-size:14px;font-weight:700}
+.mc .st{font-size:11px;color:var(--muted);margin-top:2px}
+
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:var(--bl);border-radius:99px}
+@media(max-width:560px){
+  .kpig{grid-template-columns:repeat(2,1fr)}
+  th:nth-child(4),td:nth-child(4){display:none}
+}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.fade{animation:fadeIn .22s ease}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">A</div>
+    <div><div class="logo-text">ASCONA QC</div><div class="logo-sub">Suivi Contrôle Profils</div></div>
+  </div>
+  <div class="hdate" id="hdate">—</div>
+</header>
+
+<main>
+  <!-- UPLOAD -->
+  <div id="sec-upload" class="sec">
+    <div class="drop" id="drop">
+      <span class="drop-icon">📁</span>
+      <div class="drop-title">Importer les rapports du jour</div>
+      <div class="drop-sub">
+        Glissez un fichier <strong>ZIP</strong> ou plusieurs <strong>PDF</strong><br>
+        Traitement 100% local — aucune donnée envoyée
+      </div>
+      <input type="file" id="fi" accept=".zip,.pdf" multiple>
+      <button class="btn btn-p" onclick="document.getElementById('fi').click()">📂 Choisir les fichiers</button>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div id="sec-prog" class="sec" style="text-align:center;padding:52px 0">
+    <div id="plbl">Chargement…</div>
+    <div class="pbw"><div class="pb" id="pb"></div></div>
+    <div id="ptxt">0 / 0</div>
+    <div class="logbox" id="logbox"></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="sec-res" class="sec fade">
+    <div id="sec-err" class="sec">
+      <div class="etitle">⚠️ Fichiers avec erreur</div>
+      <div id="errlist"></div>
+    </div>
+    <div class="rtop">
+      <div><div class="rtitle" id="rtitle">RAPPORT DU —</div><div class="rdate" id="rsub"></div></div>
+      <div class="tacts">
+        <button class="btn btn-o btn-s" onclick="exportXL()">⬇️ Export Excel</button>
+        <button class="btn btn-o btn-s" onclick="resetAll()">🔄 Nouveau</button>
+      </div>
+    </div>
+    <div class="kpig" id="kpig"></div>
+    <div class="stitle">Résultats par Press</div>
+    <div class="pg" id="pg"></div>
+    <div class="stitle">Résultats par Profil</div>
+    <div class="fb">
+      <span class="fl">Filtrer :</span>
+      <button class="fbtn act" onclick="flt('all',this)">Tous</button>
+      <button class="fbtn" onclick="flt('conf',this)">Conformes</button>
+      <button class="fbtn" onclick="flt('nonc',this)">Non conformes</button>
+      <button class="fbtn" onclick="flt('1',this)">Press 1</button>
+      <button class="fbtn" onclick="flt('2',this)">Press 2</button>
+      <button class="fbtn" onclick="flt('3',this)">Press 3</button>
+      <button class="fbtn" onclick="flt('4',this)">Press 4</button>
+    </div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Profil</th><th>Press</th><th>Sorties</th><th>OK</th><th>NOK</th><th>Résultat</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- MODAL -->
+<div id="mov" class="sec">
+  <div class="modal">
+    <div class="mh">
+      <div><div class="mt" id="mtit"></div><div class="ms" id="msub"></div></div>
+      <button class="mx" onclick="closeModD()">✕</button>
+    </div>
+    <div class="mb" id="mbody"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+/* ═══ SHOW/HIDE (défini en premier) ════════════════════════════ */
+function show(id, flex) {
+  var el = document.getElementById(id);
+  el.style.display = flex ? 'flex' : 'block';
+}
+function hide(id) {
+  document.getElementById(id).style.display = 'none';
+}
+
+/* ═══ INIT — appelé dès que le DOM est prêt ════════════════════ */
+window.addEventListener('DOMContentLoaded', function() {
+  // Forcer l'état initial propre
+  hide('sec-prog');
+  hide('sec-res');
+  hide('sec-err');
+  hide('mov');
+  show('sec-upload', true);
+  document.getElementById('hdate').textContent = '—';
+
+  // Drag & drop
+  var drop = document.getElementById('drop');
+  var fi   = document.getElementById('fi');
+  drop.addEventListener('dragover', function(e){ e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', function(){ drop.classList.remove('over'); });
+  drop.addEventListener('drop', function(e){ e.preventDefault(); drop.classList.remove('over'); go(e.dataTransfer.files); });
+  fi.addEventListener('change', function(e){ go(e.target.files); });
+
+  // Fermer modal
+  document.getElementById('mov').addEventListener('click', function(e){
+    if (e.target === this) closeModD();
+  });
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeModD(); });
+});
+
+/* ═══ STATE ═════════════════════════════════════════════════════ */
+var S = { profils:{}, date:null, total:0, errors:[], filter:'all' };
+var PDFLIB = null;
+
+function isDE(name){ return name.toLowerCase().indexOf('-de-') !== -1; }
+
+/* ═══ ENTRY POINT ═══════════════════════════════════════════════ */
+async function go(fileList) {
+  var files = Array.from(fileList);
+  var pdfs  = [];
+
+  hide('sec-upload');
+  show('sec-prog');
+  log('Fichiers reçus : ' + files.map(function(f){ return f.name; }).join(', '));
+
+  for (var i = 0; i < files.length; i++) {
+    var f = files[i];
+    var fname = f.name.toLowerCase();
+    if (fname.endsWith('.zip')) {
+      log('Décompression : ' + f.name);
+      try {
+        var list = await unzipPDFs(f);
+        log('PDFs trouvés dans ZIP : ' + list.length);
+        pdfs = pdfs.concat(list);
+      } catch(e) {
+        log('ERREUR ZIP : ' + e.message);
+        alert('Erreur lors de la décompression :\n' + e.message);
+        resetAll(); return;
+      }
+    } else if (fname.endsWith('.pdf')) {
+      if (isDE(f.name)) { log('SKIP (DE) : ' + f.name); continue; }
+      var buf = await f.arrayBuffer();
+      pdfs.push({ name: f.name, buf: buf });
+    }
+  }
+
+  if (!pdfs.length) {
+    alert('Aucun fichier PDF valide trouvé.');
+    resetAll(); return;
+  }
+  log('Total PDFs à analyser : ' + pdfs.length);
+  await analyse(pdfs);
+}
+
+async function unzipPDFs(file) {
+  var ab  = await file.arrayBuffer();
+  var zip = await JSZip.loadAsync(ab);
+  var out = [];
+  var proms = [];
+  zip.forEach(function(path, entry) {
+    if (entry.dir) return;
+    var name = path.split('/').pop();
+    if (!name.toLowerCase().endsWith('.pdf')) return;
+    if (isDE(name)) { log('SKIP (DE) : ' + name); return; }
+    proms.push(entry.async('arraybuffer').then(function(buf){ out.push({ name: name, buf: buf }); }));
+  });
+  await Promise.all(proms);
+  return out;
+}
+
+/* ═══ CHARGER PDF.js ════════════════════════════════════════════ */
+function loadPDFJS() {
+  return new Promise(function(resolve, reject) {
+    if (PDFLIB) { resolve(PDFLIB); return; }
+    var s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = function() {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      PDFLIB = pdfjsLib;
+      resolve(PDFLIB);
+    };
+    s.onerror = function(){ reject(new Error('Impossible de charger PDF.js (vérifiez la connexion)')); };
+    document.head.appendChild(s);
+  });
+}
+
+/* ═══ ANALYSE ═══════════════════════════════════════════════════ */
+async function analyse(pdfs) {
+  S = { profils:{}, date:null, total:pdfs.length, errors:[], filter:'all' };
+  setP(0, pdfs.length, 'Chargement de PDF.js…');
+
+  var lib;
+  try {
+    lib = await loadPDFJS();
+    log('PDF.js chargé ✓');
+  } catch(e) {
+    log('ERREUR : ' + e.message);
+    alert('Impossible de charger PDF.js.\nVérifiez votre connexion internet et réessayez.');
+    resetAll(); return;
+  }
+
+  for (var i = 0; i < pdfs.length; i++) {
+    setP(i, pdfs.length, pdfs[i].name);
+    await sleep(5); // laisser le navigateur respirer
+    try {
+      var info = await parsePDF(lib, pdfs[i].buf, pdfs[i].name);
+      if (info) {
+        addSortie(info, pdfs[i].name);
+        log('✓ ' + pdfs[i].name + ' → ' + info.nom + ' | Press ' + info.press + ' | ' + (info.nok ? 'NOK ❌' : 'OK ✓'));
+      } else {
+        S.errors.push({ f: pdfs[i].name, r: 'Champs requis non trouvés (Nom de pièce ou Press manquant)' });
+        log('✗ SKIP : ' + pdfs[i].name);
+      }
+    } catch(e) {
+      S.errors.push({ f: pdfs[i].name, r: e.message });
+      log('✗ ERREUR : ' + pdfs[i].name + ' — ' + e.message);
+    }
+  }
+
+  setP(pdfs.length, pdfs.length, 'Analyse terminée ✓');
+  await sleep(500);
+  showRes();
+}
+
+/* ═══ PARSE PDF ═════════════════════════════════════════════════
+   Reconstruit le texte avec espaces (identique à pdfplumber)
+   PDF.js: transform[4]=X, transform[5]=Y (depuis le bas)
+   On regroupe par ligne (Y inversé), trie par X, ajoute espace si gap > 2px
+══════════════════════════════════════════════════════════════ */
+async function parsePDF(lib, buf, filename) {
+  var pdf = await lib.getDocument({ data: buf.slice(0), verbosity: 0 }).promise;
+  var fullText = '';
+
+  for (var p = 1; p <= pdf.numPages; p++) {
+    var page  = await pdf.getPage(p);
+    var tc    = await page.getTextContent({ normalizeWhitespace: false });
+    var pageH = page.getViewport({ scale: 1 }).height;
+
+    var byLine = {};
+    for (var k = 0; k < tc.items.length; k++) {
+      var item = tc.items[k];
+      if (!item.str || !item.str.trim()) continue;
+      var topY = Math.round(pageH - item.transform[5]);
+      if (!byLine[topY]) byLine[topY] = [];
+      byLine[topY].push({ x: item.transform[4], str: item.str, w: item.width || 0 });
+    }
+
+    var lineKeys = Object.keys(byLine).map(Number).sort(function(a,b){ return a-b; });
+    for (var li = 0; li < lineKeys.length; li++) {
+      var items = byLine[lineKeys[li]].sort(function(a,b){ return a.x - b.x; });
+      var line = ''; var prevEnd = null;
+      for (var ii = 0; ii < items.length; ii++) {
+        var it = items[ii];
+        if (prevEnd !== null && (it.x - prevEnd) > 2) line += ' ';
+        line += it.str;
+        prevEnd = it.x + it.w;
+      }
+      if (line.trim()) fullText += line.trim() + '\n';
+    }
+  }
+
+  return extractFields(fullText, filename);
+}
+
+/* ═══ EXTRACTION ════════════════════════════════════════════════ */
+function extractFields(text, filename) {
+  function get() {
+    for (var i = 0; i < arguments.length; i++) {
+      var label = arguments[i];
+      var esc = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      var rx  = new RegExp(esc + '\\s+(\\S+)', 'i');
+      var m   = text.match(rx);
+      if (m && m[1]) return m[1].trim();
+    }
+    return null;
+  }
+
+  var nom    = get('pi\u00e8ce', 'piece');
+  var press  = get('Press');
+  var cavite = get('Cavite');
+  var ech    = get('Echantillon', '\u00c9chantillon');
+  var dimRaw = get('incorrectes', 'incorr\u00e8ctes') || '0';
+
+  if (!nom || !press) return null;
+
+  if (!S.date) {
+    var dm = text.match(/(\d{2}\/\d{2}\/\d{4})/);
+    if (dm) S.date = dm[1];
+  }
+
+  var dimI = parseInt(dimRaw, 10) || 0;
+  var nok  = ((ech || '').toLowerCase().indexOf('incor') !== -1) || dimI > 0;
+
+  return { nom: nom.trim(), press: press.trim(), cavite: cavite || '?', ech: ech || '?', dimI: dimI, nok: nok };
+}
+
+function addSortie(info, filename) {
+  var key = info.nom + '|||' + info.press;
+  if (!S.profils[key]) S.profils[key] = { nom: info.nom, press: info.press, sorties: [] };
+  S.profils[key].sorties.push({ filename: filename, cavite: info.cavite, ech: info.ech, dimI: info.dimI, nok: info.nok });
+}
+
+/* ═══ RESULTS ═══════════════════════════════════════════════════ */
+function getProfils() {
+  return Object.values(S.profils).map(function(p) {
+    var nok = p.sorties.filter(function(s){ return s.nok; }).length;
+    return Object.assign({}, p, { nok: nok, ok: p.sorties.length - nok, conf: nok === 0 });
+  });
+}
+
+function showRes() {
+  hide('sec-prog');
+  show('sec-res');
+  var date = S.date || '—';
+  document.getElementById('rtitle').textContent = 'RAPPORT DU ' + date;
+  document.getElementById('rsub').textContent =
+    (S.total - S.errors.length) + ' fichier(s) analysé(s)' +
+    (S.errors.length ? ' · ' + S.errors.length + ' erreur(s)' : ' · aucune erreur');
+  document.getElementById('hdate').textContent = date;
+  buildErrors(); buildKPIs(); buildPress(); buildTable();
+}
+
+function buildErrors() {
+  if (!S.errors.length) { hide('sec-err'); return; }
+  show('sec-err');
+  document.getElementById('errlist').innerHTML =
+    S.errors.map(function(e){ return '<div class="ei">• ' + e.f + ' — ' + e.r + '</div>'; }).join('');
+}
+
+function buildKPIs() {
+  var p = getProfils();
+  var tot = p.length;
+  var conf = p.filter(function(x){ return x.conf; }).length;
+  var noc  = tot - conf;
+  var tx   = tot ? Math.round(conf / tot * 100) : 0;
+  var cls  = tx===100 ? 'g' : tx>=80 ? 'b' : 'r';
+  document.getElementById('kpig').innerHTML =
+    mkKpi('Rapports analysés', S.total - S.errors.length, 'b') +
+    mkKpi('Profils contrôlés', tot, '') +
+    mkKpi('Conformes', conf, 'g') +
+    mkKpi('Non conformes', noc, 'r') +
+    mkKpi('Taux de conformité', tx + '%', cls);
+}
+function mkKpi(l,v,c){
+  return '<div class="kpic"><div class="kpil">'+l+'</div><div class="kpiv '+c+'">'+v+'</div></div>';
+}
+
+function buildPress() {
+  var p = getProfils(), pm = {};
+  p.forEach(function(x){
+    if (!pm[x.press]) pm[x.press] = { c:0, n:0 };
+    pm[x.press].c++;
+    if (x.conf) pm[x.press].n++;
+  });
+  document.getElementById('pg').innerHTML = Object.entries(pm)
+    .sort(function(a,b){ return +a[0] - +b[0]; })
+    .map(function(entry){
+      var pr=entry[0], d=entry[1];
+      var tx  = d.c ? Math.round(d.n/d.c*100) : 0;
+      var nok = d.c - d.n;
+      var col = tx===100 ? 'var(--green)' : tx>=80 ? 'var(--acc)' : 'var(--red)';
+      var pn  = Math.min(4, parseInt(pr)||1);
+      return '<div class="pc" data-p="'+pn+'">' +
+        '<div class="pcn">PRESS '+pr+'</div>' +
+        '<div class="pcs">' +
+          '<div><label>Contrôlés</label><div class="v">'+d.c+'</div></div>' +
+          '<div><label>Conformes</label><div class="v" style="color:var(--green)">'+d.n+'</div></div>' +
+          '<div><label>Non conf.</label><div class="v" style="color:'+(nok?'var(--red)':'var(--muted)')+'">'+nok+'</div></div>' +
+          '<div><label>Taux</label><div class="v">'+tx+'%</div></div>' +
+        '</div>' +
+        '<div class="tbar"><div class="tfill" style="width:'+tx+'%;background:'+col+'"></div></div>' +
+      '</div>';
+    }).join('');
+}
+
+function buildTable() {
+  var p = getProfils();
+  var f = S.filter;
+  var filtered = p.filter(function(x){
+    if (f==='all')  return true;
+    if (f==='conf') return x.conf;
+    if (f==='nonc') return !x.conf;
+    return x.press === f;
+  });
+  function ppc(pr){ return 'pp'+Math.min(4,parseInt(pr)||1); }
+  document.getElementById('tbody').innerHTML = filtered.length
+    ? filtered.map(function(x){
+        return '<tr onclick="openMod('+jsStr(x.nom)+','+jsStr(x.press)+')">' +
+          '<td><strong>'+x.nom+'</strong></td>' +
+          '<td><span class="pp '+ppc(x.press)+'">Press '+x.press+'</span></td>' +
+          '<td class="mn">'+x.sorties.length+'</td>' +
+          '<td class="mn" style="color:var(--green)">'+x.ok+'</td>' +
+          '<td class="mn" style="color:'+(x.nok?'var(--red)':'var(--muted)')+'">'+x.nok+'</td>' +
+          '<td><span class="badge '+(x.conf?'bg':'br')+'">' +
+            '<span class="dot '+(x.conf?'dg':'dr')+'"></span>' +
+            (x.conf?'CONFORME':'NON CONFORME') +
+          '</span></td>' +
+        '</tr>';
+      }).join('')
+    : '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:22px">Aucun résultat</td></tr>';
+}
+
+function flt(f, btn) {
+  S.filter = f;
+  document.querySelectorAll('.fbtn').forEach(function(b){ b.classList.remove('act'); });
+  btn.classList.add('act');
+  buildTable();
+}
+
+/* ═══ MODAL ═════════════════════════════════════════════════════ */
+function openMod(nom, press) {
+  var p = S.profils[nom + '|||' + press];
+  if (!p) return;
+  var nok  = p.sorties.filter(function(s){ return s.nok; }).length;
+  var ok   = p.sorties.length - nok;
+  var conf = nok === 0;
+  var ppc  = 'pp' + Math.min(4, parseInt(press)||1);
+
+  document.getElementById('mtit').textContent = nom;
+  document.getElementById('msub').innerHTML =
+    '<span class="pp '+ppc+'">Press '+press+'</span>&nbsp; '+p.sorties.length+' sortie(s)';
+
+  var rows = p.sorties.map(function(s, i){
+    var badge = s.nok
+      ? '<span class="badge br"><span class="dot dr"></span>Incorrect</span>'
+      : '<span class="badge bg"><span class="dot dg"></span>OK</span>';
+    return '<div class="sr">' +
+      '<div class="sn">'+(i+1)+'</div>' +
+      '<div class="sf">' +
+        '<div class="sfn">'+s.filename+'</div>' +
+        '<div class="sc">Cavité '+s.cavite+' · '+s.dimI+' dim. incorrecte(s) · Echantillon : '+s.ech+'</div>' +
+      '</div>'+badge+'</div>';
+  }).join('');
+
+  var nokList = p.sorties.map(function(s,i){ return s.nok?'sortie '+(i+1):null; })
+                         .filter(function(x){ return x; }).join(', ');
+  var concl = '<div class="mc '+(conf?'conf':'nonc')+'">' +
+    '<div class="ico">'+(conf?'✅':'❌')+'</div>' +
+    '<div><div class="tt">'+(conf?'CONFORME':'NON CONFORME')+'</div>' +
+    '<div class="st">'+(conf ? ok+'/'+p.sorties.length+' sortie(s) OK' : nok+' sortie(s) incorrecte(s) : '+nokList)+'</div></div>' +
+    '</div>';
+
+  document.getElementById('mbody').innerHTML = rows + concl;
+  show('mov', true);
+}
+function closeModD(){ hide('mov'); }
+
+/* ═══ EXPORT EXCEL ══════════════════════════════════════════════ */
+function exportXL() {
+  var p    = getProfils();
+  var date = S.date || new Date().toLocaleDateString('fr-FR');
+  var prs  = Array.from(new Set(p.map(function(x){ return x.press; }))).sort();
+
+  var h1 = ['Date'];
+  prs.forEach(function(pr){ h1.push('Nb contrôle Press '+pr,'Nb conformes Press '+pr,'Taux Press '+pr); });
+  h1.push('Total contrôlés','Total conformes','Taux global');
+
+  var dr = [date]; var tc=0, tn=0;
+  prs.forEach(function(pr){
+    var pp=p.filter(function(x){ return x.press===pr; });
+    var c=pp.length, n=pp.filter(function(x){ return x.conf; }).length;
+    tc+=c; tn+=n; dr.push(c,n,c?n/c:'');
+  });
+  dr.push(tc,tn,tc?tn/tc:'');
+
+  var dh = ['Profil','Press','Nb sorties','OK','NOK','Résultat'];
+  var dd = p.sort(function(a,b){ return a.nom.localeCompare(b.nom); }).map(function(x){
+    return [x.nom,'Press '+x.press,x.sorties.length,x.ok,x.nok,x.conf?'CONFORME':'NON CONFORME'];
+  });
+
+  var wb  = XLSX.utils.book_new();
+  var ws1 = XLSX.utils.aoa_to_sheet([h1,dr]);
+  var ws2 = XLSX.utils.aoa_to_sheet([dh].concat(dd));
+  ws1['!cols'] = h1.map(function(){ return {wch:22}; });
+  ws2['!cols'] = [{wch:14},{wch:9},{wch:12},{wch:6},{wch:6},{wch:18}];
+  XLSX.utils.book_append_sheet(wb,ws1,'Résumé global');
+  XLSX.utils.book_append_sheet(wb,ws2,'Détail profils');
+  XLSX.writeFile(wb,'ASCONA_'+(S.date||date).replace(/\//g,'-')+'.xlsx');
+}
+
+/* ═══ UTILS ═════════════════════════════════════════════════════ */
+function setP(d,t,lbl){
+  document.getElementById('pb').style.width = t?(d/t*100)+'%':'0%';
+  document.getElementById('ptxt').textContent = d+' / '+t;
+  document.getElementById('plbl').textContent = lbl||'…';
+}
+function resetAll(){
+  S = { profils:{}, date:null, total:0, errors:[], filter:'all' };
+  document.getElementById('fi').value = '';
+  document.getElementById('hdate').textContent = '—';
+  document.getElementById('logbox').textContent = '';
+  hide('sec-res'); hide('sec-prog'); hide('sec-err'); hide('mov');
+  show('sec-upload', true);
+}
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+function log(msg){
+  var b = document.getElementById('logbox');
+  b.textContent += msg + '\n';
+  b.scrollTop = b.scrollHeight;
+}
+function jsStr(s){ return JSON.stringify(String(s)); }
+</script>
+</body>
+</html>
